@@ -8,7 +8,7 @@ M221 S100   ; Reset Flowrate
 G90
 CLEAR_PAUSE
 BED_MESH_CLEAR
-
+SET_GCODE_OFFSET Z=0 MOVE=1
 SOAK_WAIT STOP=1
 G4 P2000
 
@@ -81,33 +81,48 @@ ASSERT_PROBE_STOWED
 
 
 {if nozzle_diameter[0] == 0.4}
-{if curr_bed_type=="Textured PEI Plate"}
-SET_GCODE_OFFSET Z_ADJUST=-0.0005 MOVE=1
-REPORT_Z_OFFSET
-{else}
-SET_GCODE_OFFSET Z_ADJUST=-0.01 MOVE=1
-REPORT_Z_OFFSET
-{endif}
+    {if curr_bed_type=="Textured PEI Plate"}
+    SET_GCODE_OFFSET Z_ADJUST=-0.0005 MOVE=1
+    REPORT_Z_OFFSET
+    {else}
+    SET_GCODE_OFFSET Z_ADJUST=-0.01 MOVE=1
+    REPORT_Z_OFFSET
+    {endif}
 ; ===================================================================================
 {elsif nozzle_diameter[0] == 0.5}
-{if curr_bed_type=="Textured PEI Plate"}
-SET_GCODE_OFFSET Z_ADJUST=0.01 MOVE=1
-REPORT_Z_OFFSET
-{else}
-SET_GCODE_OFFSET Z_ADJUST=-0.022 MOVE=1
-REPORT_Z_OFFSET
-{endif}
+    {if curr_bed_type=="Textured PEI Plate"}
+    SET_GCODE_OFFSET Z_ADJUST=0.01 MOVE=1
+    REPORT_Z_OFFSET
+    {else}
+    SET_GCODE_OFFSET Z_ADJUST=-0.022 MOVE=1
+    REPORT_Z_OFFSET
+    {endif}
 ; ===================================================================================
 {elsif nozzle_diameter[0] == 0.6}
-{if curr_bed_type=="Textured PEI Plate"}
-SET_GCODE_OFFSET Z_ADJUST=0.01 MOVE=1
-REPORT_Z_OFFSET
-{else}
-SET_GCODE_OFFSET Z_ADJUST=-0.022 MOVE=1
-REPORT_Z_OFFSET
-{endif}
+    {if curr_bed_type=="Textured PEI Plate"}
+    SET_GCODE_OFFSET Z_ADJUST=0.01 MOVE=1
+    REPORT_Z_OFFSET
+    {else}
+    SET_GCODE_OFFSET Z_ADJUST=-0.022 MOVE=1
+    REPORT_Z_OFFSET
+    {endif}
 ; ===================================================================================
 {endif}
+
+; ===================================================================================
+; Sometimes the z_calibration gets a bit off when the bed is hot, so we will adjust it down a bit for the first layer if the bed temp is high.
+; typically around 0.05mm for 110C
+{if bed_temperature_initial_layer_single > 90}
+    {if curr_bed_type=="Textured PEI Plate"}
+    SET_GCODE_OFFSET Z_ADJUST=-0.03 MOVE=1
+    REPORT_Z_OFFSET
+    M117 Adjusting Z for hot bed by -0.03mm
+    {else}
+    SET_GCODE_OFFSET Z_ADJUST=0.0 MOVE=1
+    REPORT_Z_OFFSET
+    {endif}
+{endif}
+; ===================================================================================
 
 START_PRINT EXTRUDER_TEMP=[nozzle_temperature_initial_layer] BED_TEMP={bed_temperature_initial_layer_single} SOAK_MINUTE=0 HEATSOAK=1
 
@@ -177,4 +192,3 @@ G90
 ;START_PRINT macro will load default bed mesh profile, so we need to load the live-adaptive profile again
 BED_MESH_PROFILE LOAD="live-adaptive"
 M400 ; Wait for moves to finish
-
