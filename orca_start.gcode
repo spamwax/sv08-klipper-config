@@ -26,6 +26,7 @@ STATUS_HEATING
 TEMPERATURE_WAIT SENSOR=heater_bed MINIMUM={bed_temperature_initial_layer_single-6}
 TEMPERATURE_WAIT SENSOR=extruder MINIMUM=139
 
+STATUS_HOMING
 ; First Home the X-Y axes
 G28
 M400 ; Wait for moves to finish
@@ -114,9 +115,9 @@ ASSERT_PROBE_STOWED
 ; typically around 0.05mm for 110C
 {if bed_temperature_initial_layer_single > 90}
     {if curr_bed_type=="Textured PEI Plate"}
-    SET_GCODE_OFFSET Z_ADJUST=-0.03 MOVE=1
+    SET_GCODE_OFFSET Z_ADJUST=-0.06 MOVE=1
     REPORT_Z_OFFSET
-    M117 Adjusting Z for hot bed by -0.03mm
+    M118 Adjusting Z for hot bed by -0.06mm
     {else}
     SET_GCODE_OFFSET Z_ADJUST=0.0 MOVE=1
     REPORT_Z_OFFSET
