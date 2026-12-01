@@ -39,8 +39,10 @@ SET_GCODE_OFFSET Z=0 MOVE=1
 
 ; QUAD GANTRY LEVEL
 TEMPERATURE_WAIT SENSOR=heater_bed MINIMUM={bed_temperature_initial_layer_single-1}
+STATUS_LEVELING
 M117 QGL
 QUAD_GANTRY_LEVEL
+STATUS_HOMING
 M117 Homing Z after QGL
 ; G28 Z
 
@@ -49,6 +51,7 @@ M117 Homing Z after QGL
 ; BED_MESH_CLEAR
 STABLE_Z_HOME
 
+STATUS_CALIBRATING_Z
 ; ____________________________________________________________________________________
 EUCLID_PROBE_BEGIN_BATCH
 
@@ -65,6 +68,7 @@ SET_HEATER_TEMPERATURE HEATER=extruder TARGET={nozzle_temperature_initial_layer[
 
 ; =============== Bed Mesh Stuff =====================
 ; Always pass ‘ADAPTIVE_MARGIN=0’ because Orca has already handled ‘adaptive_bed_mesh_margin’ internally
+STATUS_MESHING
 M117 Creating Bed Mesh
 BED_MESH_CALIBRATE mesh_min={first_layer_print_min[0]},{first_layer_print_min[1]} mesh_max={first_layer_print_max[0]},{first_layer_print_max[1]} ADAPTIVE_MARGIN=0 ALGORITHM=bicubic ADAPTIVE=1 PROFILE="live-adaptive"
 BED_MESH_PROFILE   SAVE="live-adaptive"
@@ -119,6 +123,7 @@ M83 ; put extrusion axis into relative mode
 SET_HEATER_TEMPERATURE HEATER=heater_bed TARGET={bed_temperature_initial_layer_single}
 SET_HEATER_TEMPERATURE HEATER=extruder TARGET={nozzle_temperature_initial_layer[0]}
 
+STATUS_HEATING
 M104 S[nozzle_temperature_initial_layer]
 M140 S{bed_temperature_initial_layer_single}
 

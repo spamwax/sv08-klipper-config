@@ -16,4 +16,4 @@ CONTROLLED_BED_COOLDOWN
 END_PRINT
 POWER_OFF_PRINTER MAX_TEMP=60 ; wait for hotend to cooldown to 50 before powering off
 {endif}
-
+STATUS_READY
