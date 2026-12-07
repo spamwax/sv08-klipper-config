@@ -133,7 +133,13 @@ START_PRINT EXTRUDER_TEMP=[nozzle_temperature_initial_layer] BED_TEMP={bed_tempe
 
 ; ================================ DEFAULT MESH ================================
 ; ==============================================================================
+; So that drooling and other operation before main print don't cause mechanical
+; collision. Just before print, we will load the "live-adaptive" profile.
+{if bed_temperature_initial_layer_single > 90}
+BED_MESH_PROFILE LOAD=default_105C
+{else}
 BED_MESH_PROFILE LOAD=default_65C ; Wham smooth
+{endif}
 
 G90 ; set to absolute positioning
 
