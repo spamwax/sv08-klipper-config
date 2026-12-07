@@ -33,7 +33,7 @@ M400 ; Wait for moves to finish
 ; STABLE_Z_HOME  ; instead of G28 Z
 
 SET_GCODE_OFFSET Z=0 MOVE=1
-; ROUGH_CLEAN
+ROUGH_CLEAN
 
 ; Move around to release frame stress before QGL
 ;JERK_OFF
@@ -43,12 +43,16 @@ TEMPERATURE_WAIT SENSOR=heater_bed MINIMUM={bed_temperature_initial_layer_single
 STATUS_LEVELING
 M117 QGL
 QUAD_GANTRY_LEVEL
+
+G28 Z
+CLEAN_NOZZLE
+
 STATUS_HOMING
 M117 Homing Z after QGL
-; G28 Z
+
 
 ; BED_MESH_PROFILE LOAD=default_65C
-; CLEAN_NOZZLE
+
 ; BED_MESH_CLEAR
 STABLE_Z_HOME
 
@@ -115,9 +119,9 @@ ASSERT_PROBE_STOWED
 ; typically around 0.05mm for 110C
 {if bed_temperature_initial_layer_single > 90}
     {if curr_bed_type=="Textured PEI Plate"}
-    SET_GCODE_OFFSET Z_ADJUST=-0.06 MOVE=1
+    SET_GCODE_OFFSET Z_ADJUST=-0.05 MOVE=1
     REPORT_Z_OFFSET
-    M118 Adjusting Z for hot bed by -0.06mm
+    M118 Adjusting Z for hot bed by -0.05mm
     {else}
     SET_GCODE_OFFSET Z_ADJUST=0.0 MOVE=1
     REPORT_Z_OFFSET
