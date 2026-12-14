@@ -1,66 +1,84 @@
 #!/usr/bin/env bash
 set -u
 
-LOG="/var/log/klipper-network-recover.log"
-exec >> "$LOG" 2>&1
-
-echo
-echo "===== $(date -Is) network recovery requested ====="
-
 export PATH="/usr/sbin:/usr/bin:/sbin:/bin"
 
-rfkill unblock wifi || true
+LOG="/var/log/klipper-network-recover.log"
+LOCK="/run/lock/klipper-network-recover.lock"
+WIFI_IFACE="wlan0"
 
-if command -v nmcli >/dev/null 2>&1; then
-    echo "Using NetworkManager recovery path"
+notify() {
+    local message="$1"
+    logger -t klipper-network-recover -- "$message" || true
+    printf '%s\n' "$message"
+}
 
-    WIFI_IFACE="$(
-        nmcli -t -f DEVICE,TYPE,STATE device status |
-        awk -F: '$2 == "wifi" {print $1; exit}'
-    )"
+run_bounded() {
+    local seconds="$1"
+    shift
+    local -a timeout_args=(--signal=TERM --kill-after=3s "${seconds}s")
+    printf '+ timeout'
+    printf ' %q' "${timeout_args[@]}"
+    printf ' %q' "$@"
+    printf '\n'
+    timeout "${timeout_args[@]}" "$@"
+}
 
-    if [ -z "${WIFI_IFACE:-}" ]; then
-        WIFI_IFACE="wlan0"
+worker() {
+    exec >> "$LOG" 2>&1
+
+    echo
+    echo "===== $(date -Is) network recovery requested ====="
+
+    if ! exec 9>"$LOCK" || ! flock -n 9; then
+        notify "Recovery already running; ignoring duplicate request"
+        return 2
+    fi
+
+    if ! command -v nmcli >/dev/null 2>&1; then
+        notify "nmcli is unavailable; recovery not attempted"
+        return 1
     fi
 
     echo "Wi-Fi interface: $WIFI_IFACE"
 
-    nmcli radio wifi on || true
-    nmcli device disconnect "$WIFI_IFACE" || true
-    sleep 2
+    run_bounded 5 rfkill unblock wifi || true
+    run_bounded 5 nmcli radio wifi on || true
 
-    systemctl restart NetworkManager || true
-    sleep 4
+    # NetworkManager is the active Wi-Fi manager here; do not restart
+    # wpa_supplicant or systemd-networkd independently.
+    if ! run_bounded 15 systemctl restart NetworkManager.service; then
+        notify "NetworkManager restart failed or timed out"
+        return 1
+    fi
 
-    nmcli radio wifi on || true
-    nmcli device wifi rescan ifname "$WIFI_IFACE" || true
-    sleep 2
+    run_bounded 15 nmcli -w 10 device wifi rescan ifname "$WIFI_IFACE" || true
 
-    nmcli device connect "$WIFI_IFACE" || true
+    if run_bounded 25 nmcli -w 20 device connect "$WIFI_IFACE"; then
+        if ip -4 addr show dev "$WIFI_IFACE" | grep -q 'inet '; then
+            notify "Wi-Fi recovery succeeded: $WIFI_IFACE has an IPv4 address"
+            nmcli device status || true
+            ip -brief addr show "$WIFI_IFACE" || true
+            return 0
+        fi
+    fi
 
-    echo "Final NetworkManager device state:"
+    notify "Wi-Fi recovery failed: no IPv4 address after reconnect"
     nmcli device status || true
-
-    echo "IP addresses:"
     ip -brief addr show "$WIFI_IFACE" || true
+    return 1
+}
 
-else
-    echo "NetworkManager not found; using dhcpcd/wpa_supplicant fallback"
-
-    WIFI_IFACE="wlan0"
-
-    systemctl restart wpa_supplicant || true
-    systemctl restart dhcpcd || true
-
-    ip link set "$WIFI_IFACE" down || true
-    sleep 2
-    ip link set "$WIFI_IFACE" up || true
-
-    dhclient -r "$WIFI_IFACE" || true
-    dhclient "$WIFI_IFACE" || true
-
-    echo "IP addresses:"
-    ip -brief addr show "$WIFI_IFACE" || true
-fi
-
-echo "Network recovery finished"
+case "${1:-}" in
+    --background)
+        nohup "$0" --worker </dev/null >/dev/null 2>&1 &
+        printf 'Wi-Fi recovery worker started (pid %s)\n' "$!"
+        ;;
+    --worker)
+        worker
+        ;;
+    *)
+        echo "usage: $0 --background|--worker" >&2
+        exit 64
+        ;;
+esac
