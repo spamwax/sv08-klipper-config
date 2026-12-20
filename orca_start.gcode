@@ -33,7 +33,8 @@ M400 ; Wait for moves to finish
 ; STABLE_Z_HOME  ; instead of G28 Z
 
 SET_GCODE_OFFSET Z=0 MOVE=1
-ROUGH_CLEAN
+
+; ROUGH_CLEAN
 
 ; Move around to release frame stress before QGL
 ;JERK_OFF
@@ -44,8 +45,8 @@ STATUS_LEVELING
 M117 QGL
 QUAD_GANTRY_LEVEL
 
-G28 Z
-CLEAN_NOZZLE
+;G28 Z
+;CLEAN_NOZZLE
 
 STATUS_HOMING
 M117 Homing Z after QGL
@@ -119,9 +120,9 @@ ASSERT_PROBE_STOWED
 ; typically around 0.05mm for 110C
 {if bed_temperature_initial_layer_single > 90}
     {if curr_bed_type=="Textured PEI Plate"}
-    SET_GCODE_OFFSET Z_ADJUST=-0.05 MOVE=1
+    SET_GCODE_OFFSET Z_ADJUST=0.0 MOVE=1
     REPORT_Z_OFFSET
-    M118 Adjusting Z for hot bed by -0.05mm
+    M118 Adjusting Z for hot bed by 0.0mm
     {else}
     SET_GCODE_OFFSET Z_ADJUST=0.0 MOVE=1
     REPORT_Z_OFFSET
@@ -156,10 +157,9 @@ M140 S{bed_temperature_initial_layer_single}
 ; Take a big dump then dance to detach it from nozzle
 G91
 M83
-G1 E11.0 F300
+G1 E11.0 F140          ; ~5.6 mm³/s purge
 G4 P2000
 G1 Z0.1 F20000
-M400
 G1 X20.0 F20000
 M400
 ; Slightly retract while moving up
@@ -175,9 +175,9 @@ STATUS_PRINTING
 ; Start Prime line 1 (2 segments), still relative
 G91
 M83
-G1 X87.000 E20.88 F1800
-G1 X87.000 E13.92 F1800
-G1 Y1 E0.16 F1800
+G1 X87.000 E9.88 F1200 ; ~5.5 mm³/s
+G1 X87.000 E8.92 F1200 ; ~4.9 mm³/s
+G1 Y1 E0.16 F1200
 ; Prime line 2
 ;G1 X-87.000 E13.92 F1800
 ;G1 X-87.000 E20.88 F1800
@@ -203,3 +203,4 @@ G90
 ;START_PRINT macro will load default bed mesh profile, so we need to load the live-adaptive profile again
 BED_MESH_PROFILE LOAD="live-adaptive"
 M400 ; Wait for moves to finish
+
